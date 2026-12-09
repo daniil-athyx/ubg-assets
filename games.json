@@ -165,6 +165,11 @@
     "icon": "icons/cut_the_rope.webp"
   },
   {
+    "name": "Death Run 3D",
+    "path": "Death Run 3D.html",
+    "icon": "icons/death_run_3d.webp"
+  },
+  {
     "name": "Deepest Sword",
     "path": "Deepest Sword.html",
     "icon": "icons/deepest_sword.webp"

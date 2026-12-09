@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Death%20Run%203D/">
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>Death Run 3D</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <link rel="stylesheet" href="TemplateData56/style.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000;
+        }
+        .webgl-content, #gameContainer {
+            width: 100vw !important;
+            height: 100vh !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            transform: none !important;
+        }
+        canvas, #gameContainer canvas {
+            width: 100vw !important;
+            height: 100vh !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            display: block !important;
+        }
+        .footer {
+            display: none !important;
+        }
+    </style>
+    <script src="TemplateData56/UnityProgress.js"></script>
+    <script src="Build/UnityLoader.js"></script>
+</head>
+<body>
+    <div class="webgl-content">
+        <div id="gameContainer"></div>
+    </div>
+    <script>
+        var gameInstance = UnityLoader.instantiate("gameContainer", "Build/death_run_wasm_v1.json", {
+            onProgress: UnityProgress,
+            Module: {
+                onRuntimeInitialized: function () {
+                    UnityProgress(gameInstance, "complete");
+                }
+            }
+        });
+    </script>
+</body>
+</html>
