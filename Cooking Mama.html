@@ -19,6 +19,33 @@
             height: 100vh;
         }
     </style>
+    <script>
+        // Preserve native blob: URL fetching inside srcdoc (prevents blob: prefix stripping on WASM cores)
+        (function() {
+            var wrappedFetch = window.fetch;
+            var nativeFetch = null;
+            function getNativeFetch() {
+                if (nativeFetch) return nativeFetch;
+                try {
+                    var f = document.createElement("iframe");
+                    f.style.display = "none";
+                    (document.head || document.documentElement).appendChild(f);
+                    if (f.contentWindow && f.contentWindow.fetch) {
+                        nativeFetch = f.contentWindow.fetch.bind(f.contentWindow);
+                    }
+                } catch (e) {}
+                return nativeFetch;
+            }
+            window.fetch = function(input, init) {
+                var u = typeof input === "string" ? input : (input && input.url ? input.url : "");
+                if (typeof u === "string" && u.indexOf("blob:") === 0) {
+                    var nf = getNativeFetch();
+                    if (nf) return nf(input, init);
+                }
+                return wrappedFetch.apply(this, arguments);
+            };
+        })();
+    </script>
 </head>
 <body>
     <div id="game"></div>
