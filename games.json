@@ -145,6 +145,11 @@
     "icon": "icons/cookie_clicker.webp"
   },
   {
+    "name": "Cooking Mama",
+    "path": "Cooking Mama.html",
+    "icon": "icons/cooking_mama.webp"
+  },
+  {
     "name": "Counter-Strike",
     "path": "Counter-Strike.html",
     "icon": "icons/counter_strike.webp"

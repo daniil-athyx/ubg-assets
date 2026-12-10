@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Cooking Mama</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        #game {
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div id="game"></div>
+    <script>
+        window.EJS_player = "#game";
+        window.EJS_core = "nds";
+        window.EJS_gameName = "Cooking Mama";
+        window.EJS_language = "en-US";
+        window.EJS_color = "#ec4899";
+        window.EJS_startOnLoaded = true;
+        window.EJS_pathtodata = "https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/";
+        window.EJS_gameUrl = "https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Cooking%20Mama/Cooking%20Mama%20(USA).zip";
+        var script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/loader.js";
+        document.body.appendChild(script);
+    </script>
+</body>
+</html>
