@@ -37,6 +37,19 @@
             display: none !important;
         }
     </style>
+    <script>
+        // Shim obfuscated document reference used by _JS_SystemInfo_GetDocumentURL in death_run_wasm_v1.wasm.framework.unityweb
+        window.d0cum3nt = {
+            URL: "https://storage.y8.com/y8-studio/unity_webgl/bitlaslt/death_run_3d_v1/index.html",
+            domain: "y8.com",
+            referrer: "https://www.y8.com/",
+            location: {
+                href: "https://storage.y8.com/y8-studio/unity_webgl/bitlaslt/death_run_3d_v1/index.html",
+                hostname: "storage.y8.com",
+                origin: "https://storage.y8.com"
+            }
+        };
+    </script>
     <script src="TemplateData56/UnityProgress.js"></script>
     <script src="Build/UnityLoader.js"></script>
 </head>
@@ -45,7 +58,10 @@
         <div id="gameContainer"></div>
     </div>
     <script>
-        var gameInstance = UnityLoader.instantiate("gameContainer", "Build/death_run_wasm_v1.json", {
+        var baseEl = document.querySelector("base");
+        var baseHref = (baseEl && baseEl.href) ? baseEl.href : document.baseURI;
+        var configUrl = new URL("Build/death_run_wasm_v1.json", baseHref).href;
+        var gameInstance = UnityLoader.instantiate("gameContainer", configUrl, {
             onProgress: UnityProgress,
             Module: {
                 onRuntimeInitialized: function () {
