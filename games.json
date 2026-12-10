@@ -760,6 +760,11 @@
     "icon": "icons/snow_rider.webp"
   },
   {
+    "name": "Soccer Bros",
+    "path": "Soccer Bros.html",
+    "icon": "icons/soccer_bros.webp"
+  },
+  {
     "name": "Soccer Random",
     "path": "Soccer Random.html",
     "icon": "icons/soccer_random.webp"
