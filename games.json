@@ -415,6 +415,11 @@
     "icon": "icons/ink_game.webp"
   },
   {
+    "name": "Irisu Syndrome",
+    "path": "Irisu Syndrome.html",
+    "icon": "icons/irisu_syndrome.webp"
+  },
+  {
     "path": "Jetpack Joyride.html",
     "name": "Jetpack Joyride",
     "icon": "icons/jetpack_joyride.webp"

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-ready="false">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Irisu%20Syndrome/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a0b">
+  <title>Irisu Syndrome</title>
+  <link rel="stylesheet" href="styles.css?v=20261106d">
+  <script>
+    // Native blob: fetch passthrough for pages/g.html srcdoc compatibility
+    (function () {
+      try {
+        var f = document.createElement('iframe');
+        f.style.display = 'none';
+        document.documentElement.appendChild(f);
+        if (f.contentWindow && typeof f.contentWindow.fetch === 'function') {
+          var nativeFetch = f.contentWindow.fetch.bind(window);
+          var prevFetch = window.fetch.bind(window);
+          window.fetch = function (input, init) {
+            var u = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            if (typeof u === 'string' && u.indexOf('blob:') === 0) return nativeFetch(input, init);
+            return prevFetch(input, init);
+          };
+        }
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">irisu</div>
+      <div class="header-actions">
+        <button id="openReplayButton" type="button" disabled>play replay</button>
+        <input id="replayFileInput" type="file" accept=".rpy,application/octet-stream" hidden>
+        <button id="pauseButton">pause <kbd>enter</kbd></button>
+        <button id="restartButton">restart <kbd>R</kbd></button>
+        <button id="modeSwitchButton" type="button" aria-pressed="false" title="Switch between normal and metsu mode (starts a new run)">metsu mode</button>
+        <button id="muteButton" class="icon-button" type="button" aria-pressed="false" aria-label="Mute music" title="Mute music">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>
+            <path class="mute-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>
+            <path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+      <section class="game-frame">
+        <canvas id="game" width="640" height="480" tabindex="0" aria-label="Irisu game field"></canvas>
+        <div id="runtimeLoading" class="runtime-loading" role="status" aria-live="polite" aria-atomic="true">
+          <div class="runtime-spinner" aria-hidden="true"></div>
+          <strong>loading</strong>
+        </div>
+        <div id="gameOver" class="modal" hidden>
+          <span class="modal-kicker">RUN COMPLETE</span>
+          <h1 id="finalTitle">Game over</h1>
+          <p id="finalScore">00000000</p>
+          <div class="modal-actions">
+            <button id="saveReplayButton" type="button">save replay (.rpy)</button>
+            <button id="againButton" type="button" class="primary">try again</button>
+          </div>
+        </div>
+        <div id="paused" class="pause-mark" hidden>PAUSED</div>
+      </section>
+      </div>
+
+      <section id="replayControls" class="replay-controls" aria-label="Replay playback controls" hidden>
+        <div class="replay-meta">
+          <strong id="replayName">Replay</strong>
+          <span id="replayStatus"></span>
+          <span id="replayAnnouncement" class="visually-hidden" role="status" aria-live="polite"></span>
+        </div>
+        <div class="replay-transport">
+          <button id="replayPlayButton" type="button">pause</button>
+          <button id="replayBackButton" type="button" aria-label="Jump back 5 seconds">−5s <kbd>←</kbd></button>
+          <button id="replayForwardButton" type="button" aria-label="Jump forward 5 seconds">+5s <kbd>→</kbd></button>
+          <label class="replay-speed" for="replaySpeed">speed
+            <select id="replaySpeed">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+              <option value="8">8x</option>
+            </select>
+          </label>
+          <label class="visually-hidden" for="replayScrubber">Replay position</label>
+          <input id="replayScrubber" class="replay-scrubber" type="range" min="0" max="0" value="0" step="1">
+          <output id="replayPosition" for="replayScrubber">frame 0 / 0</output>
+          <button id="exitReplayButton" type="button">new game</button>
+        </div>
+        <div id="replayError" class="replay-error" role="alert" hidden></div>
+      </section>
+
+      <section id="touchControls" class="touch-controls" aria-label="Touch controls">
+        <div class="touch-shot" role="group" aria-label="Shot type">
+          <button type="button" data-shot="weak" aria-pressed="true">weak</button>
+          <button type="button" data-shot="strong" aria-pressed="false">strong</button>
+        </div>
+        <button type="button" id="fastForwardButton" class="touch-ff">hold: fast</button>
+      </section>
+    </div>
+    <div id="appError" class="app-error" role="alert" hidden></div>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="app.js?v=20261106d"></script>
+</body>
+</html>
