@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/ULTRAKILL/">
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>ULTRAKILL</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000000;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        #unity-canvas {
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            display: block;
+        }
+        #loader {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 24px;
+            transition: opacity 0.25s ease;
+        }
+        #loader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .loader-title {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            color: #ef4444;
+        }
+        .loader-bar-wrap {
+            width: min(360px, 82vw);
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+        .loader-bar {
+            height: 100%;
+            width: 2%;
+            background: linear-gradient(90deg, #dc2626, #facc15);
+            transition: width 0.2s ease;
+        }
+        .loader-text {
+            font-size: 13px;
+            color: #a1a1aa;
+        }
+    </style>
+    <script>
+        // Preserve native blob: URL fetching inside srcdoc so merged WASM/Data Blobs load cleanly
+        (function() {
+            var wrappedFetch = window.fetch;
+            var nativeFetch = null;
+            function getNativeFetch() {
+                if (nativeFetch) return nativeFetch;
+                try {
+                    var f = document.createElement("iframe");
+                    f.style.display = "none";
+                    (document.head || document.documentElement).appendChild(f);
+                    if (f.contentWindow && f.contentWindow.fetch) {
+                        nativeFetch = f.contentWindow.fetch.bind(f.contentWindow);
+                    }
+                } catch (e) {}
+                return nativeFetch;
+            }
+            window.fetch = function(input, init) {
+                var u = typeof input === "string" ? input : (input && input.url ? input.url : "");
+                if (typeof u === "string" && u.indexOf("blob:") === 0) {
+                    var nf = getNativeFetch();
+                    if (nf) return nf(input, init);
+                }
+                return wrappedFetch.apply(this, arguments);
+            };
+        })();
+    </script>
+    <script src="Build/ULTRAWEB_1.7a.loader.js"></script>
+</head>
+<body>
+    <canvas id="unity-canvas" width="1280" height="720"></canvas>
+    <div id="loader">
+        <div class="loader-title">ULTRAKILL</div>
+        <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
+        <div class="loader-text" id="loaderText">Downloading game files (0/7)...</div>
+    </div>
+    <script>
+        (async function() {
+            var loaderEl = document.getElementById("loader");
+            var barEl = document.getElementById("loaderBar");
+            var textEl = document.getElementById("loaderText");
+
+            var wasmParts = [
+                "Build/ULTRAWEB_1.7a.wasm.unityweb.part1",
+                "Build/ULTRAWEB_1.7a.wasm.unityweb.part2"
+            ];
+            var dataParts = [
+                "Build/ULTRAWEB_1.7a.data.unityweb.part1",
+                "Build/ULTRAWEB_1.7a.data.unityweb.part2",
+                "Build/ULTRAWEB_1.7a.data.unityweb.part3",
+                "Build/ULTRAWEB_1.7a.data.unityweb.part4",
+                "Build/ULTRAWEB_1.7a.data.unityweb.part5"
+            ];
+            var totalParts = wasmParts.length + dataParts.length;
+            var loadedParts = 0;
+
+            async function mergeParts(parts, mime) {
+                var buffers = [];
+                for (var i = 0; i < parts.length; i++) {
+                    var res = await fetch(parts[i]);
+                    if (!res.ok) throw new Error("Failed to load " + parts[i] + " (HTTP " + res.status + ")");
+                    buffers.push(await res.arrayBuffer());
+                    loadedParts++;
+                    var pct = Math.round((loadedParts / totalParts) * 70);
+                    barEl.style.width = pct + "%";
+                    textEl.textContent = "Downloading game files (" + loadedParts + "/" + totalParts + ")...";
+                }
+                return URL.createObjectURL(new Blob(buffers, { type: mime }));
+            }
+
+            try {
+                var codeUrl = await mergeParts(wasmParts, "application/wasm");
+                var dataUrl = await mergeParts(dataParts, "application/octet-stream");
+                textEl.textContent = "Starting Unity engine...";
+
+                await createUnityInstance(document.querySelector("#unity-canvas"), {
+                    dataUrl: dataUrl,
+                    frameworkUrl: "Build/ULTRAWEB_1.7a.framework.js.unityweb",
+                    codeUrl: codeUrl,
+                    streamingAssetsUrl: "StreamingAssets",
+                    companyName: "Hakita and Cake Logic",
+                    productName: "ULTRAKILL WEB PORT",
+                    productVersion: "1.7a"
+                }, function(progress) {
+                    var pct = 70 + Math.round(progress * 30);
+                    barEl.style.width = pct + "%";
+                    textEl.textContent = "Initializing engine (" + Math.round(progress * 100) + "%)...";
+                });
+
+                loaderEl.classList.add("hidden");
+                setTimeout(function() { loaderEl.remove(); }, 300);
+            } catch (err) {
+                console.error("[ULTRAKILL]", err);
+                textEl.textContent = "Error: " + (err && err.message ? err.message : err);
+            }
+        })();
+    </script>
+</body>
+</html>

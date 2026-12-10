@@ -835,6 +835,11 @@
     "icon": "icons/ultimate_custom_night.webp"
   },
   {
+    "name": "ULTRAKILL",
+    "path": "ULTRAKILL.html",
+    "icon": "icons/ultrakill.webp"
+  },
+  {
     "name": "Undertale Yellow",
     "path": "Undertale Yellow.html",
     "icon": "icons/undertale_yellow.webp"
