@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Granny%203/">
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+<title>Granny 3</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0b0a0b;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  #unity-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #0b0a0b;
+  }
+  #loading-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: radial-gradient(circle at center, #1a0b0c 0%, #070607 100%);
+    color: #fff;
+    z-index: 20;
+    transition: opacity 0.35s ease;
+  }
+  #loading-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #ef4444;
+    text-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+  }
+  #loading-bar-wrap {
+    width: min(360px, 80vw);
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  #loading-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #b91c1c, #ef4444);
+    transition: width 0.18s ease;
+  }
+  #loading-status {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+<div id="loading-overlay">
+  <div id="loading-title">Granny 3</div>
+  <div id="loading-bar-wrap"><div id="loading-bar-fill"></div></div>
+  <div id="loading-status">Loading game files... 0%</div>
+</div>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<script>
+(function () {
+  // Native blob: fetch passthrough so pages/g.html fetch wrapper never breaks merged Blob URLs
+  try {
+    var nativeFetch = null;
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    document.documentElement.appendChild(f);
+    if (f.contentWindow && typeof f.contentWindow.fetch === 'function') {
+      nativeFetch = f.contentWindow.fetch.bind(window);
+    }
+    if (nativeFetch) {
+      var prevFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        var u = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (typeof u === 'string' && u.indexOf('blob:') === 0) {
+          return nativeFetch(input, init);
+        }
+        return prevFetch(input, init);
+      };
+    }
+  } catch (_) {}
+
+  var baseEl = document.querySelector('base');
+  var BASE_URL = (baseEl && baseEl.href) ? baseEl.href : document.baseURI;
+  var buildUrl = new URL('Build/', BASE_URL).href;
+  var streamingUrl = new URL('StreamingAssets', BASE_URL).href;
+
+  var overlay = document.getElementById('loading-overlay');
+  var barFill = document.getElementById('loading-bar-fill');
+  var statusEl = document.getElementById('loading-status');
+
+  var totalParts = 2 + 23;
+  var loadedParts = 0;
+
+  function setProgress(pct, label) {
+    var clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (barFill) barFill.style.width = clamped + '%';
+    if (statusEl) statusEl.textContent = label + ' ' + clamped + '%';
+  }
+
+  async function fetchWithRetry(url, retries) {
+    retries = retries || 4;
+    for (var i = 0; i < retries; i++) {
+      try {
+        var res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+        var buf = await res.arrayBuffer();
+        loadedParts++;
+        setProgress((loadedParts / totalParts) * 85, 'Downloading Granny 3...');
+        return buf;
+      } catch (err) {
+        if (i === retries - 1) throw err;
+        await new Promise(function (r) { setTimeout(r, 700 * (i + 1)); });
+      }
+    }
+  }
+
+  async function fetchAndMerge(filename, count, pad) {
+    var urls = [];
+    for (var i = 1; i <= count; i++) {
+      var idx = pad ? String(i).padStart(2, '0') : String(i);
+      urls.push(buildUrl + filename + '.part' + idx);
+    }
+    var parts = new Array(urls.length);
+    var next = 0;
+    async function worker() {
+      while (next < urls.length) {
+        var cur = next++;
+        parts[cur] = await fetchWithRetry(urls[cur], 4);
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    return URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' }));
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+      document.body.appendChild(s);
+    });
+  }
+
+  (async function () {
+    try {
+      await loadScript(buildUrl + 'FinalBuild.loader.js');
+      var results = await Promise.all([
+        fetchAndMerge('FinalBuild.wasm', 2, false),
+        fetchAndMerge('FinalBuild.data', 23, true)
+      ]);
+      var wasmUrl = results[0];
+      var dataUrl = results[1];
+
+      setProgress(90, 'Starting Unity Engine...');
+
+      createUnityInstance(document.querySelector('#unity-canvas'), {
+        dataUrl: dataUrl,
+        frameworkUrl: buildUrl + 'FinalBuild.framework.js',
+        codeUrl: wasmUrl,
+        streamingAssetsUrl: streamingUrl,
+        companyName: 'DVloper',
+        productName: 'Granny 3',
+        productVersion: '1.2'
+      }, function (p) {
+        setProgress(85 + p * 15, 'Starting Unity Engine...');
+      }).then(function (unityInstance) {
+        window.unityInstance = unityInstance;
+        if (overlay) {
+          overlay.style.opacity = '0';
+          setTimeout(function () { overlay.style.display = 'none'; }, 350);
+        }
+        window.focus();
+      }).catch(function (err) {
+        console.error('[Granny 3] Unity error:', err);
+        if (statusEl) statusEl.textContent = 'Error: ' + err;
+      });
+    } catch (e) {
+      console.error('[Granny 3] Load error:', e);
+      if (statusEl) statusEl.textContent = 'Load failed: ' + e.message;
+    }
+  })();
+})();
+</script>
+</body>
+</html>

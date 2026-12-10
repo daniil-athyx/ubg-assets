@@ -335,6 +335,11 @@
     "icon": "icons/granny_2.webp"
   },
   {
+    "name": "Granny 3",
+    "path": "Granny 3.html",
+    "icon": "icons/granny_3.webp"
+  },
+  {
     "name": "GTA: 3",
     "path": "GTA 3.html",
     "icon": "icons/gta_3_v2.webp"
