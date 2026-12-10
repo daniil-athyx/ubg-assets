@@ -1,190 +1,159 @@
 <!DOCTYPE html>
 <html lang="en-us">
 <head>
-    <base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Escape%20Road/">
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <link rel="stylesheet" href="25011401/theme/game.css" />
-    <title>Escape Road</title>
-    <style type="text/css">
-        *::-webkit-scrollbar,
-        html::-webkit-scrollbar,
-        body::-webkit-scrollbar {
-            display: none !important;
-            width: 0 !important;
-            height: 0 !important;
-        }
-        html, body {
-            width: 100vw !important;
-            height: 100vh !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            background: #000 !important;
-            scrollbar-width: none !important;
-            -ms-overflow-style: none !important;
-        }
-        #unity-container {
-            width: 100vw !important;
-            height: 100vh !important;
-            position: absolute;
-            top: 0;
-            left: 0;
-        }
-        #unity-canvas {
-            width: 100% !important;
-            height: 100% !important;
-            display: block;
-        }
-        .jss1:before {
-            top: 0;
-            width: 100%;
-            filter: blur(16px);
-            height: 100%;
-            content: "";
-            display: block;
-            opacity: .5;
-            z-index: 0;
-            position: absolute;
-            background-size: cover;
-            background-image: url("25011401/loading.png");
-        }
-    </style>
+<base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Escape%20Road/">
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Escape Road</title>
+<link rel="stylesheet" href="TemplateData/style.css">
+<style>
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #000;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  #unity-container {
+    width: 100%;
+    height: 100%;
+    position: fixed;
+    inset: 0;
+  }
+  #unity-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #000;
+  }
+  #loading-cover {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  #logo-canvas {
+    display: block;
+    background: #000;
+  }
+</style>
 </head>
-<body>
-<div id="unity-container" style="display: none;">
-    <canvas id="unity-canvas"></canvas>
+<body class="dark">
+<div id="unity-container" class="unity-desktop">
+  <canvas id="unity-canvas"></canvas>
 </div>
-<div id="loadingBlock">
-    <div class="jss31 jss34 jss1">
-        <div style="position: absolute; font-family: Arial, Helvetica, sans-serif; bottom: 10px; right: 10px; font-size: 18px; color: #ffffff; opacity: 0.5;">Escape Road</div>
-        <div class="spinner"></div>
-        <div class="jss31 jss34 jss48" style="flex: 1 1 0%;">
-            <div class="jss32">
-                <div class="jss7 jss9 jss20 jss3">
-                    <div class="jss125">
-                        <div class="jss123">
-                            <img src="25011401/logo.png">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="jss31 jss34" style="flex: 3 1 0%;">
-            <div class="jss32">
-                <div class="jss31 jss34 jss39 jss50 gameloader">
-                    <div class="jss32">
-                        <div class="gameloader-game-name">Escape Road</div>
-                    </div>
-                    <div class="jss32">
-                        <div class="jss32 gameloader-logo">
-                            <img id="game-logo" src="25011401/loading.png">
-                        </div>
-                    </div>
-                    <div class="jss32">
-                        <div>
-                            <div class="gameloader-progressbar">
-                                <div class="gameloader-progressbar-progress" id="progress_fill" style="width: 0%;"></div>
-                            </div>
-                            <div class="gameloader-progress-info">Game Loading...</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<div id="loading-cover">
+  <canvas id="logo-canvas"></canvas>
+  <img src="loading.png" id="ld_bg" style="display:none" crossorigin="anonymous">
+  <img src="car-icon.png" id="ld_car" style="display:none" crossorigin="anonymous">
 </div>
-
 <script>
-    // Ad-free local stubs for Escape Road SDK & analytics hooks
-    window.GMSOFT_OPTIONS = {
-        allowHost: true,
-        allowEmbed: true,
-        allow_host: "yes",
-        allow_embed: "yes",
-        enableAds: false,
-        enable_ads: "no",
-        sdkType: "none",
-        enableMoreGame: "no",
-        enablePromotion: false,
-        gdHost: false,
-        hostindex: 2,
-        gameId: "escape-road",
-        domainHost: "azgames.io",
-        eventLog: false,
-        unlockTimer: 0,
-        timeShowInter: 99999,
-        timeShowReward: 99999
-    };
-    window.GMDEBUG = {};
-    window.firebaseSetUserProperties = function() {};
-    window.firebaseLogEvent = function() {};
-    window.firebaseLogEventParameter = function() {};
-    if (typeof window.firebase === "undefined") {
-        var noopPromise = function() { return Promise.resolve({ exists: false, docs: [], data: function() { return {}; } }); };
-        var docStub = { get: noopPromise, set: noopPromise, update: noopPromise, delete: noopPromise, onSnapshot: function() { return function() {}; }, collection: function() { return colStub; } };
-        var colStub = { doc: function() { return docStub; }, add: noopPromise, get: noopPromise, where: function() { return colStub; }, orderBy: function() { return colStub; }, limit: function() { return colStub; } };
-        window.firebase = {
-            initializeApp: function() { return {}; },
-            analytics: function() { return { logEvent: function() {}, setUserProperties: function() {} }; },
-            firestore: Object.assign(function() { return { collection: function() { return colStub; } }; }, {
-                FieldValue: { arrayUnion: function(v) { return v; }, arrayRemove: function(v) { return v; }, serverTimestamp: function() { return Date.now(); }, increment: function(n) { return n; } }
-            }),
-            auth: function() {
-                return {
-                    currentUser: null,
-                    onAuthStateChanged: function(cb) { try { cb(null); } catch(e) {} return function() {}; },
-                    signInAnonymously: noopPromise,
-                    signInWithEmailAndPassword: noopPromise,
-                    createUserWithEmailAndPassword: noopPromise,
-                    signOut: noopPromise
-                };
-            }
-        };
+(function () {
+  const baseEl = document.querySelector('base');
+  const BASE_URL = (baseEl && baseEl.href) ? baseEl.href : document.baseURI;
+  const container = document.querySelector("#unity-container");
+  const canvas = document.querySelector("#unity-canvas");
+  const loadingCover = document.querySelector("#loading-cover");
+  const logoCanvas = document.getElementById("logo-canvas");
+  const ldBg = document.getElementById("ld_bg");
+
+  const buildUrl = new URL("TemplateData/", BASE_URL).href;
+  const loaderUrl = buildUrl + "loader.js";
+  const config = {
+    dataUrl: buildUrl + "data.unityweb",
+    frameworkUrl: buildUrl + "framework.js.unityweb",
+    codeUrl: buildUrl + "wasm.unityweb",
+    streamingAssetsUrl: new URL("StreamingAssets", BASE_URL).href,
+    companyName: "1games.io",
+    productName: "Escape Road",
+    productVersion: "2.0",
+  };
+
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+    container.className = "unity-mobile";
+    config.devicePixelRatio = 1;
+  }
+
+  let logoLoaded = false;
+  let logoPercent = 0;
+
+  function resizeLogoCanvas() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const nw = h * 16 / 9;
+    if (nw <= w) {
+      logoCanvas.width = nw;
+      logoCanvas.height = h;
+    } else {
+      logoCanvas.width = w;
+      logoCanvas.height = w * 9 / 16;
+    }
+  }
+
+  function drawCanvas(percent) {
+    if (logoLoaded) return;
+    resizeLogoCanvas();
+    const ctx = logoCanvas.getContext("2d");
+    const sw = logoCanvas.width / 1920;
+    const sh = logoCanvas.height / 1080;
+    const p = Math.max(0, Math.min(1, percent || 0));
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, logoCanvas.width, logoCanvas.height);
+
+    if (ldBg && ldBg.complete && ldBg.naturalWidth > 0) {
+      ctx.drawImage(ldBg, 0, 0, logoCanvas.width, logoCanvas.height);
     }
 
-    var versionFolder = "25011401/";
-    var buildUrl = versionFolder + "Build";
-    var loaderUrl = buildUrl + "/escape-road-v25011401.loader.js";
-    var config = {
-        dataUrl: buildUrl + "/escape-road-v25011401.data.unityweb",
-        frameworkUrl: buildUrl + "/escape-road-v25011401.framework.js.unityweb",
-        codeUrl: buildUrl + "/escape-road-v25011401.wasm.unityweb",
-        streamingAssetsUrl: versionFolder + "StreamingAssets",
-        companyName: "azgames.io",
-        productName: "Escape Road",
-        productVersion: "25011401",
-        matchWebGLToCanvasSize: true
-    };
+    const lw = 700;
+    const lh = 50;
+    ctx.fillStyle = "#977e21";
+    ctx.fillRect((1920 - lw) * 0.5 * sw, (1080 - 150) * sh, lw * sw, lh * sh);
 
-    var progressElement = document.getElementById('progress_fill');
-    var container = document.getElementById("unity-container");
-    var canvas = document.getElementById("unity-canvas");
-    var loadingBar = document.querySelector("#loadingBlock");
-    var progress_text = document.querySelector(".gameloader-progress-info");
+    const pad = 5;
+    const pw = lw - pad * 2;
+    const ph = lh - pad * 2;
+    const px = (1920 - pw) * 0.5;
+    ctx.fillStyle = "#fad234";
+    ctx.fillRect(px * sw, (1080 - 150 + pad) * sh, pw * p * sw, ph * sh);
 
-    var script = document.createElement("script");
-    script.src = loaderUrl;
-    script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-            progressElement.style.width = 100 * progress + "%";
-            progress_text.innerText = "Downloading assets: " + Math.round(progress * 100) + "%";
-            if (progress >= 0.99) {
-                progress_text.innerText = "Starting engine...";
-            }
-        }).then((unityInstance) => {
-            window.unityInstance = unityInstance;
-            setTimeout(function() {
-                loadingBar.style.display = "none";
-                container.style.display = "block";
-                window.focus();
-            }, 800);
-        }).catch((message) => {
-            console.error("Unity load error:", message);
-            progress_text.innerText = "Error launching Escape Road: " + message;
-        });
-    };
-    document.body.appendChild(script);
+    ctx.font = "bold " + Math.max(14, Math.round(35 * sh)) + "px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = "black";
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(Math.floor(p * 100) + "%", logoCanvas.width / 2, logoCanvas.height / 2 + sh * 425);
+  }
+
+  ldBg.onload = () => drawCanvas(logoPercent);
+  window.addEventListener("resize", () => drawCanvas(logoPercent));
+  drawCanvas(0);
+
+  const script = document.createElement("script");
+  script.src = loaderUrl;
+  script.onload = () => {
+    createUnityInstance(canvas, config, (progress) => {
+      logoPercent = progress;
+      drawCanvas(progress);
+    }).then((unityInstance) => {
+      window.unityInstance = unityInstance;
+      setTimeout(() => {
+        loadingCover.style.display = "none";
+        logoLoaded = true;
+        window.focus();
+      }, 600);
+    }).catch((message) => {
+      console.error("[Escape Road] Unity error:", message);
+    });
+  };
+  document.body.appendChild(script);
+})();
 </script>
 </body>
 </html>
