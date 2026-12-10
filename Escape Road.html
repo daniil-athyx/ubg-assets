@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en-us">
 <head>
     <base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Escape%20Road/">
@@ -96,6 +96,53 @@
 </div>
 
 <script>
+    // Ad-free local stubs for Escape Road SDK & analytics hooks
+    window.GMSOFT_OPTIONS = {
+        allowHost: true,
+        allowEmbed: true,
+        allow_host: "yes",
+        allow_embed: "yes",
+        enableAds: false,
+        enable_ads: "no",
+        sdkType: "none",
+        enableMoreGame: "no",
+        enablePromotion: false,
+        gdHost: false,
+        hostindex: 2,
+        gameId: "escape-road",
+        domainHost: "azgames.io",
+        eventLog: false,
+        unlockTimer: 0,
+        timeShowInter: 99999,
+        timeShowReward: 99999
+    };
+    window.GMDEBUG = {};
+    window.firebaseSetUserProperties = function() {};
+    window.firebaseLogEvent = function() {};
+    window.firebaseLogEventParameter = function() {};
+    if (typeof window.firebase === "undefined") {
+        var noopPromise = function() { return Promise.resolve({ exists: false, docs: [], data: function() { return {}; } }); };
+        var docStub = { get: noopPromise, set: noopPromise, update: noopPromise, delete: noopPromise, onSnapshot: function() { return function() {}; }, collection: function() { return colStub; } };
+        var colStub = { doc: function() { return docStub; }, add: noopPromise, get: noopPromise, where: function() { return colStub; }, orderBy: function() { return colStub; }, limit: function() { return colStub; } };
+        window.firebase = {
+            initializeApp: function() { return {}; },
+            analytics: function() { return { logEvent: function() {}, setUserProperties: function() {} }; },
+            firestore: Object.assign(function() { return { collection: function() { return colStub; } }; }, {
+                FieldValue: { arrayUnion: function(v) { return v; }, arrayRemove: function(v) { return v; }, serverTimestamp: function() { return Date.now(); }, increment: function(n) { return n; } }
+            }),
+            auth: function() {
+                return {
+                    currentUser: null,
+                    onAuthStateChanged: function(cb) { try { cb(null); } catch(e) {} return function() {}; },
+                    signInAnonymously: noopPromise,
+                    signInWithEmailAndPassword: noopPromise,
+                    createUserWithEmailAndPassword: noopPromise,
+                    signOut: noopPromise
+                };
+            }
+        };
+    }
+
     var versionFolder = "25011401/";
     var buildUrl = versionFolder + "Build";
     var loaderUrl = buildUrl + "/escape-road-v25011401.loader.js";
