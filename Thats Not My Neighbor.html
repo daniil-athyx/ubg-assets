@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Thats%20Not%20My%20Neighbor/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>That's Not My Neighbor</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #loading-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: radial-gradient(circle at center, #1f1714 0%, #090808 100%);
+    color: #fff;
+    z-index: 30;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    transition: opacity 0.35s ease;
+  }
+  #loading-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f59e0b;
+    text-shadow: 0 0 22px rgba(245, 158, 11, 0.4);
+  }
+  #loading-bar-wrap {
+    width: min(360px, 80vw);
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  #loading-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #b45309, #f59e0b);
+    transition: width 0.18s ease;
+  }
+  #loading-status {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.78);
+  }
+</style>
+</head>
+<body>
+<div id="loading-overlay">
+  <div id="loading-title">That's Not My Neighbor</div>
+  <div id="loading-bar-wrap"><div id="loading-bar-fill"></div></div>
+  <div id="loading-status">Downloading game files... 0%</div>
+</div>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<div id="status">
+  <img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="thats-not-my-neighbor.png" alt="">
+  <progress id="status-progress"></progress>
+  <div id="status-notice"></div>
+</div>
+<script>
+(function () {
+  // Capture native fetch from a hidden iframe so pages/g.html fetch wrapper never breaks merged Blob URLs
+  var nativeFetch = window.fetch.bind(window);
+  try {
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    document.documentElement.appendChild(f);
+    if (f.contentWindow && typeof f.contentWindow.fetch === 'function') {
+      nativeFetch = f.contentWindow.fetch.bind(window);
+    }
+  } catch (_) {}
+
+  var prevFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    var u = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+    if (typeof u === 'string' && u.indexOf('blob:') === 0) {
+      return nativeFetch(input, init);
+    }
+    return prevFetch(input, init);
+  };
+
+  // Allow cross-origin AudioWorklet scripts over jsDelivr by loading via Blob URL
+  try {
+    if (typeof AudioWorklet !== 'undefined' && AudioWorklet.prototype && AudioWorklet.prototype.addModule) {
+      var origAddModule = AudioWorklet.prototype.addModule;
+      AudioWorklet.prototype.addModule = async function (moduleURL, options) {
+        try {
+          return await origAddModule.call(this, moduleURL, options);
+        } catch (_) {
+          var abs = new URL(moduleURL, document.baseURI).href;
+          var res = await prevFetch(abs);
+          var text = await res.text();
+          var blobUrl = URL.createObjectURL(new Blob([text], { type: 'application/javascript' }));
+          return await origAddModule.call(this, blobUrl, options);
+        }
+      };
+    }
+  } catch (_) {}
+
+  var baseEl = document.querySelector('base');
+  var BASE_URL = (baseEl && baseEl.href) ? baseEl.href : document.baseURI;
+  var overlay = document.getElementById('loading-overlay');
+  var barFill = document.getElementById('loading-bar-fill');
+  var statusEl = document.getElementById('loading-status');
+
+  var PCK_PARTS = 25;
+  var WASM_PARTS = 3;
+  var totalParts = PCK_PARTS + WASM_PARTS;
+  var loadedParts = 0;
+
+  function setProgress(pct, label) {
+    var clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (barFill) barFill.style.width = clamped + '%';
+    if (statusEl) statusEl.textContent = label + ' ' + clamped + '%';
+  }
+
+  async function fetchWithRetry(url, retries) {
+    retries = retries || 4;
+    for (var i = 0; i < retries; i++) {
+      try {
+        var res = await prevFetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+        var buf = await res.arrayBuffer();
+        loadedParts++;
+        setProgress((loadedParts / totalParts) * 88, 'Downloading That\'s Not My Neighbor...');
+        return buf;
+      } catch (err) {
+        if (i === retries - 1) throw err;
+        await new Promise(function (r) { setTimeout(r, 700 * (i + 1)); });
+      }
+    }
+  }
+
+  async function mergeParts(prefix, count) {
+    var urls = [];
+    for (var i = 1; i <= count; i++) {
+      urls.push(new URL(prefix + '.part' + i, BASE_URL).href);
+    }
+    var parts = new Array(urls.length);
+    var next = 0;
+    async function worker() {
+      while (next < urls.length) {
+        var cur = next++;
+        parts[cur] = await fetchWithRetry(urls[cur], 4);
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    return URL.createObjectURL(new Blob(parts, { type: 'application/octet-stream' }));
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+      document.body.appendChild(s);
+    });
+  }
+
+  (async function () {
+    try {
+      await loadScript(new URL('thats-not-my-neighbor.js', BASE_URL).href);
+
+      var merged = await Promise.all([
+        mergeParts('thats-not-my-neighbor.pck', PCK_PARTS),
+        mergeParts('thats-not-my-neighbor.wasm', WASM_PARTS)
+      ]);
+      var pckUrl = merged[0];
+      var wasmUrl = merged[1];
+
+      var baseFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        var u = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (typeof u === 'string') {
+          if (u.indexOf('thats-not-my-neighbor.pck') !== -1) {
+            return nativeFetch(pckUrl, init);
+          }
+          if (u.indexOf('thats-not-my-neighbor.wasm') !== -1) {
+            return nativeFetch(wasmUrl, init);
+          }
+        }
+        return baseFetch(input, init);
+      };
+
+      setProgress(92, 'Starting Godot Engine...');
+
+      var GODOT_CONFIG = {
+        args: [],
+        canvasResizePolicy: 2,
+        ensureCrossOriginIsolationHeaders: false,
+        executable: 'thats-not-my-neighbor',
+        experimentalVK: false,
+        fileSizes: {
+          'thats-not-my-neighbor.pck': 410934256,
+          'thats-not-my-neighbor.wasm': 43444261
+        },
+        focusCanvas: true,
+        gdextensionLibs: []
+      };
+
+      var engine = new Engine(GODOT_CONFIG);
+      await engine.startGame({
+        onProgress: function (current, total) {
+          if (current > 0 && total > 0) {
+            setProgress(88 + (current / total) * 12, 'Starting Godot Engine...');
+          }
+        }
+      });
+
+      var statusOverlay = document.getElementById('status');
+      if (statusOverlay) statusOverlay.remove();
+      if (overlay) {
+        overlay.style.opacity = '0';
+        setTimeout(function () { overlay.style.display = 'none'; }, 350);
+      }
+      window.focus();
+    } catch (err) {
+      console.error('[Thats Not My Neighbor] Load failed:', err);
+      if (statusEl) statusEl.textContent = 'Load failed: ' + (err && err.message ? err.message : err);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

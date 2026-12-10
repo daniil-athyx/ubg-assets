@@ -830,6 +830,11 @@
     "icon": "icons/terraria.webp"
   },
   {
+    "name": "That's Not My Neighbor",
+    "path": "Thats Not My Neighbor.html",
+    "icon": "icons/thats_not_my_neighbor.webp"
+  },
+  {
     "name": "The Impossible Quiz",
     "path": "Impossible Quiz.html",
     "icon": "icons/impossible_quiz.webp"
