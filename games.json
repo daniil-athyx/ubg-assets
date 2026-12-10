@@ -240,6 +240,11 @@
     "icon": "icons/duck_life_5.webp"
   },
   {
+    "name": "Duck Life 6",
+    "path": "Duck Life 6.html",
+    "icon": "icons/duck_life_6.webp"
+  },
+  {
     "name": "Escape Road",
     "path": "Escape Road.html",
     "icon": "icons/escape_road.webp"

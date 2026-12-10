@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<base href="https://cdn.jsdelivr.net/gh/daniil-athyx/athyx-game-lib@main/Duck%20Life%206/">
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Duck Life 6</title>
+<style>
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #070514;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  #gameContainer {
+    width: 100vw;
+    height: 100vh;
+    background: #070514;
+  }
+  #gameContainer canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+  }
+  #loading-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: radial-gradient(circle at center, #1b1046 0%, #060411 100%);
+    color: #fff;
+    z-index: 20;
+    transition: opacity 0.35s ease;
+  }
+  #loading-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    text-shadow: 0 0 22px rgba(251, 191, 36, 0.45);
+  }
+  #loading-bar-wrap {
+    width: min(360px, 80vw);
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  #loading-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #fbbf24);
+    transition: width 0.18s ease;
+  }
+  #loading-status {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.78);
+  }
+</style>
+</head>
+<body>
+<div id="loading-overlay">
+  <div id="loading-title">Duck Life 6: Space</div>
+  <div id="loading-bar-wrap"><div id="loading-bar-fill"></div></div>
+  <div id="loading-status">Loading game files... 0%</div>
+</div>
+<div id="gameContainer"></div>
+<script>
+(function () {
+  // Native blob: fetch passthrough so pages/g.html fetch wrapper never breaks merged Blob URLs
+  try {
+    var nativeFetch = null;
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    document.documentElement.appendChild(f);
+    if (f.contentWindow && typeof f.contentWindow.fetch === 'function') {
+      nativeFetch = f.contentWindow.fetch.bind(window);
+    }
+    if (nativeFetch) {
+      var prevFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        var u = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (typeof u === 'string' && u.indexOf('blob:') === 0) {
+          return nativeFetch(input, init);
+        }
+        return prevFetch(input, init);
+      };
+    }
+  } catch (_) {}
+
+  var baseEl = document.querySelector('base');
+  var BASE_URL = (baseEl && baseEl.href) ? baseEl.href : document.baseURI;
+  var buildUrl = new URL('Build/', BASE_URL).href;
+
+  var overlay = document.getElementById('loading-overlay');
+  var barFill = document.getElementById('loading-bar-fill');
+  var statusEl = document.getElementById('loading-status');
+
+  var totalParts = 4 + 1 + 1 + 1;
+  var doneParts = 0;
+
+  function setProgress(pct, label) {
+    var clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (barFill) barFill.style.width = clamped + '%';
+    if (statusEl) statusEl.textContent = label + ' ' + clamped + '%';
+  }
+
+  async function fetchWithRetry(url, retries) {
+    retries = retries || 4;
+    for (var i = 0; i < retries; i++) {
+      try {
+        var r = await fetch(url);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var buf = await r.arrayBuffer();
+        doneParts++;
+        setProgress((doneParts / totalParts) * 80, 'Downloading Duck Life 6...');
+        return buf;
+      } catch (err) {
+        if (i === retries - 1) throw err;
+        await new Promise(function (res) { setTimeout(res, 700 * (i + 1)); });
+      }
+    }
+  }
+
+  async function mergeFiles(urls) {
+    var results = await Promise.all(urls.map(function (u) { return fetchWithRetry(u, 4); }));
+    return URL.createObjectURL(new Blob(results, { type: 'application/octet-stream' }));
+  }
+
+  function getParts(file, start, end) {
+    var arr = [];
+    for (var i = start; i <= end; i++) arr.push(buildUrl + file + '.part' + i);
+    return arr;
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+      document.body.appendChild(s);
+    });
+  }
+
+  function resizeUnityContainer() {
+    var c = document.getElementById('gameContainer');
+    if (c) {
+      c.style.width = window.innerWidth + 'px';
+      c.style.height = window.innerHeight + 'px';
+    }
+  }
+  window.addEventListener('resize', resizeUnityContainer);
+
+  function UnityProgress(gameInstance, progress) {
+    try {
+      if (progress === 'complete') {
+        if (overlay) {
+          overlay.style.opacity = '0';
+          setTimeout(function () { overlay.style.display = 'none'; }, 350);
+        }
+        return;
+      }
+      var pct = typeof progress === 'number' ? progress : (progress && progress.total ? progress.loaded / progress.total : 0);
+      setProgress(80 + pct * 20, 'Starting Duck Life 6...');
+    } catch (_) {}
+  }
+
+  (async function () {
+    try {
+      await loadScript(buildUrl + 'UnityLoader.js');
+      var cfgRes = await fetch(buildUrl + 'WebGL5Hooda.json');
+      if (!cfgRes.ok) throw new Error('HTTP ' + cfgRes.status + ' loading config');
+      var config = await cfgRes.json();
+
+      var merged = await Promise.all([
+        mergeFiles(getParts('WebGL5Hooda.data.unityweb', 1, 4)),
+        mergeFiles(getParts('WebGL5Hooda.asm.code.unityweb', 1, 1)),
+        mergeFiles(getParts('WebGL5Hooda.asm.memory.unityweb', 1, 1)),
+        mergeFiles(getParts('WebGL5Hooda.asm.framework.unityweb', 1, 1))
+      ]);
+
+      config.dataUrl = merged[0];
+      config.asmCodeUrl = merged[1];
+      config.asmMemoryUrl = merged[2];
+      config.asmFrameworkUrl = merged[3];
+
+      var blobUrl = URL.createObjectURL(new Blob([JSON.stringify(config)], { type: 'application/json' }));
+
+      window.gameInstance = UnityLoader.instantiate('gameContainer', blobUrl, {
+        onProgress: UnityProgress,
+        Module: {
+          onRuntimeInitialized: function () {
+            resizeUnityContainer();
+            UnityProgress(window.gameInstance, 'complete');
+            window.focus();
+          }
+        }
+      });
+    } catch (err) {
+      console.error('[Duck Life 6] Load failed:', err);
+      if (statusEl) statusEl.textContent = 'Load failed: ' + err.message;
+    }
+  })();
+})();
+</script>
+</body>
+</html>
