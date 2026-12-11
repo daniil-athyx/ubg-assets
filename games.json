@@ -335,11 +335,6 @@
     "icon": "icons/football_bros.webp"
   },
   {
-    "name": "Geometry Dash",
-    "path": "Geometry Dash.html",
-    "icon": "icons/geometry_dash.webp"
-  },
-  {
     "name": "Granny",
     "path": "Granny.html",
     "icon": "icons/granny.webp"
