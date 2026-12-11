@@ -860,6 +860,11 @@
     "icon": "icons/there_is_no_game.webp"
   },
   {
+    "name": "Time Shooter 1",
+    "path": "Time Shooter 1.html",
+    "icon": "icons/time_shooter_1.webp"
+  },
+  {
     "name": "Tomb of the Mask",
     "path": "Tomb Of The Mask.html",
     "icon": "icons/tomb_of_the_mask.webp"
