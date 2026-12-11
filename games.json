@@ -835,6 +835,11 @@
     "icon": "icons/tag.webp"
   },
   {
+    "name": "Temple Run 2",
+    "path": "Temple Run 2.html",
+    "icon": "icons/temple_run_2.webp"
+  },
+  {
     "path": "Terraria.html",
     "name": "Terraria",
     "icon": "icons/terraria.webp"
