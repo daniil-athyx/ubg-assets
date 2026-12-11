@@ -59,12 +59,32 @@
         <div id="gameContainer"></div>
     </div>
     <script>
+        // Guard IndexedDB on restricted school browsers so UnityCache / IDBFS never throws SecurityError
+        try {
+            if (window.indexedDB && typeof window.indexedDB.open === "function") {
+                var _origIdbOpen = window.indexedDB.open.bind(window.indexedDB);
+                window.indexedDB.open = function () {
+                    try {
+                        return _origIdbOpen.apply(window.indexedDB, arguments);
+                    } catch (e) {
+                        var fakeReq = {};
+                        setTimeout(function () { if (typeof fakeReq.onerror === "function") fakeReq.onerror(e); }, 0);
+                        return fakeReq;
+                    }
+                };
+            }
+        } catch (e) { }
+
         var baseEl = document.querySelector("base");
         var baseHref = (baseEl && baseEl.href) ? baseEl.href : document.baseURI;
         var configUrl = new URL("Build/death_run_wasm_v1.json", baseHref).href;
         var gameInstance = UnityLoader.instantiate("gameContainer", configUrl, {
             onProgress: UnityProgress,
+            compatibilityCheck: function (unityInstance, onsuccess, onerror) {
+                onsuccess();
+            },
             Module: {
+                dataCaching: false,
                 onRuntimeInitialized: function () {
                     UnityProgress(gameInstance, "complete");
                 }
