@@ -5,6 +5,11 @@
     "icon": "icons/2048.webp"
   },
   {
+    "name": "2048 Merge Run",
+    "path": "2048 Merge Run.html",
+    "icon": "icons/2048_merge_run.webp"
+  },
+  {
     "name": "60 Seconds! Reatomized",
     "path": "60 Seconds Reatomized.html",
     "icon": "icons/60_seconds.webp"
