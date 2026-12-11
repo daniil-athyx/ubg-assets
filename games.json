@@ -835,6 +835,11 @@
     "icon": "icons/terraria.webp"
   },
   {
+    "name": "Tetris",
+    "path": "Tetris.html",
+    "icon": "icons/tetris.webp"
+  },
+  {
     "name": "That's Not My Neighbor",
     "path": "Thats Not My Neighbor.html",
     "icon": "icons/thats_not_my_neighbor.webp"
