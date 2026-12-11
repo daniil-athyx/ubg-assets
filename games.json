@@ -315,6 +315,11 @@
     "icon": "icons/fnaf_sister_location.webp"
   },
   {
+    "name": "Flappy Bird",
+    "path": "Flappy Bird.html",
+    "icon": "icons/flappy_bird.webp"
+  },
+  {
     "name": "FNAF World",
     "path": "FNAF World.html",
     "icon": "icons/fnaf_world.webp"
